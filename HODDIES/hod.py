@@ -595,7 +595,7 @@ class HOD(BaseLogger):
 
 
 
-    def make_mock_cat(self, tracers=None, fix_seed=None, verbose=True):
+        def make_mock_cat(self, tracers=None, fix_seed=None, verbose=True):
         """
         Generate HOD mock catalogs.
 
@@ -624,9 +624,10 @@ class HOD(BaseLogger):
         Notes
         -----
         - The method relies on HOD models defined for each tracer in `self.args[tracer]['HOD_model']` and `self.args[tracer]['sat_HOD_model']`.
-        - The tracer parameter `f_vcen` adds `f_vcen * Vrms` to each Cartesian
-        central velocity component: `v_c = v_h + f_vcen * Vrms`. It defaults
-        to zero and applies a deterministic offset without additional random draws.
+        - Each central velocity component receives independent Gaussian scatter
+          with mean zero and standard deviation `abs(f_vcen) * 0.577 * Vrms`.
+          `f_vcen` defaults to zero. The offsets use a separate random stream
+          controlled by `fix_seed`.
         - If `self.args['assembly_bias']` is enabled, assembly bias columns will be computed and included in the mock catalog.
         - The `fix_seed` parameter ensures that the mock catalogs are generated in a reproducible manner, but it requires consistent 
         thread configurations (`self.nthreads`).
@@ -641,6 +642,7 @@ class HOD(BaseLogger):
         """
 
         rng = np.random.RandomState(seed=fix_seed)
+        central_rng = None
         start_all = time.time()
         
         if tracers is None: 
@@ -724,9 +726,13 @@ class HOD(BaseLogger):
                         f"Vrms is unavailable for tracer '{tracer}'; skipping "
                         "central velocity bias and keeping halo velocities.")
                 else:
-                    velocity_offset = f_vcen * cent_cat['Vrms']
+                    if central_rng is None:
+                        # Keep the occupation, satellite, and redshift-error draws independent of f_vcen.
+                        central_rng = np.random.default_rng(fix_seed)
+                    velocity_scale = f_vcen * 0.577 * cent_cat['Vrms']
                     for velocity in ('vx', 'vy', 'vz'):
-                        cent_cat[velocity] = cent_cat[velocity] + velocity_offset
+                        offset = velocity_scale * central_rng.standard_normal(cent_cat.size)
+                        cent_cat[velocity] = cent_cat[velocity] + offset
 
             if verbose:
                 self.logger.debug(f'Central catalog in {time.time()-st:.2f} sec')
