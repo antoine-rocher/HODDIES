@@ -595,7 +595,7 @@ class HOD(BaseLogger):
 
 
 
-        def make_mock_cat(self, tracers=None, fix_seed=None, verbose=True):
+    def make_mock_cat(self, tracers=None, fix_seed=None, verbose=True):
         """
         Generate HOD mock catalogs.
 
@@ -761,8 +761,14 @@ class HOD(BaseLogger):
                     else:
                         seed = None
 
-                    sat_cat['x'], sat_cat['y'], sat_cat['z'], sat_cat['vx'], sat_cat['vy'], sat_cat['vz'], mask_nfw = self.base_catalog.assign_sat_to_part(
+                    particle_result = self.base_catalog.assign_sat_to_part(
                         mask_sat, list_nsat, seed=seed, f_sigv=self.args[tracer]['f_sigv'])
+                    mask_nfw = particle_result[-1]
+                    # Missing particle entries are placeholders, not host coordinates.
+                    # Keep the original host position and bulk velocity for NFW fallback.
+                    for column, sampled in zip(('x', 'y', 'z', 'vx', 'vy', 'vz'), particle_result[:-1]):
+                        sat_cat[column] = np.where(mask_nfw, sat_cat[column], sampled)
+                    del particle_result
                     if verbose:
                         self.logger.debug(f'Sample satellites from particles done in {time.time() - start_part:.2f} sec')
                         self.logger.debug(f'{mask_nfw.sum()} satellites will be positioned using NFW')
