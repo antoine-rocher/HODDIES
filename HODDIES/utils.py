@@ -316,6 +316,9 @@ def compute_N(log10_Mh, fun_cHOD, fun_sHOD, p_cen, p_sat, nu=1, p_ab=None, Nthre
             Parameters for the central HOD function.
         p_sat : ndarray
             Parameters for the satellite HOD function.
+        nu : float, optional
+            CMP satellite dispersion parameter, including with conformity.
+            Default is 1 (Poisson).
         p_ab : ndarray or None, optional
             Assembly bias parameters (central and satellite). Default is None.
         Nthread : int, optional
@@ -323,7 +326,8 @@ def compute_N(log10_Mh, fun_cHOD, fun_sHOD, p_cen, p_sat, nu=1, p_ab=None, Nthre
         ab_arr : ndarray or None, optional
             Assembly bias array per halo. Default is None.
         conformity : bool, optional
-            Whether satellite number is correlated with central galaxy presence. Default is False.
+            Require a realised central before drawing CMP satellites.
+            Default is False.
         seed : ndarray or None, optional
             Seed array for RNG per thread. Default is None.
 
@@ -360,14 +364,9 @@ def compute_N(log10_Mh, fun_cHOD, fun_sHOD, p_cen, p_sat, nu=1, p_ab=None, Nthre
                     N_sat *= Ncent
                 if p_ab is not None:
                     N_sat *= (1 + np.sum(p_ab[1] * ab_arr[i]))
-                if N_sat <=0:
+                if N_sat <= 0 or (conformity and not cond_cent[i]):
                     proba_sat[i] = 0
-                elif conformity:
-                    proba_sat[i] = np.random.poisson(N_sat*cond_cent[i])
                 else :
-                    # if nu == 1:
-                    #     proba_sat[i] = np.random.poisson(N_sat)
-                    # else:
                     proba_sat[i] = cmp_sample(N_sat, nu)
                 if proba_sat[i] > 0:
                     Nb_sat += proba_sat[i]
