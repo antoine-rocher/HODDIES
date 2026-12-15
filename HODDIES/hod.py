@@ -681,8 +681,13 @@ class HOD(BaseLogger):
                 self.logger.warning(f'Ac={hod_list_param_cen[0]*ds} is > 1, the density is not fixed to {self.args[tracer]["density"]}')
             else : 
                 hod_list_param_cen[0] *= ds
-                if hod_list_param_sat is not None:
-                    hod_list_param_sat[0] *= 1 if self.args[tracer]['link_sat_to_central'] else ds
+                # Conditional satellite counts already scale with the central
+                # occupation. Scaling As too would apply ds a second time.
+                if hod_list_param_sat is not None and not (
+                    self.args[tracer]['conformity_bias']
+                    or self.args[tracer]['link_sat_to_central']
+                ):
+                    hod_list_param_sat[0] *= ds
 
             if fix_seed is not None:
                 seed = rng.randint(0, 4294967295, self.nthreads)
