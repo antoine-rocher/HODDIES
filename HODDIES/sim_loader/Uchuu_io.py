@@ -200,6 +200,7 @@ class UchuuSim(Base_catalogue):
 
         # Concatenate once after reading all files, preserving input row order.
         self.hcat = Catalog.from_array(np.concatenate(uchuu_halo))
+        self.check_halo_ids()
         self.part_subsamples = (Catalog.from_array(np.concatenate(uchuu_subhalo))
                                 if self.use_particles else None)
         self.logger.info(f'Uchuu catalogue read in {time.time()-st:.2f} seconds')

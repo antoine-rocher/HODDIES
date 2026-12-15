@@ -250,7 +250,8 @@ class AbacusSummitSim(Base_catalogue):
         self.origin = None if not self.halo_lc else np.array(self.__header['LightConeOrigins']).reshape(-1, 3)
         
         self.boxsize = self.__header["BoxSizeHMpc"]
-        self.hcat = Catalog.from_dict(dic)    
+        self.hcat = Catalog.from_dict(dic)
+        self.check_halo_ids()
 
 
     def check_redshift_available(self):

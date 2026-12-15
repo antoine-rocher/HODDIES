@@ -283,6 +283,7 @@ class Base_catalogue(BaseLogger):
             all_cols = np.unique(list(mapping_halo_cols.keys())+ self._init_halo_cols)
             self.hcat = Catalog()
             self.hcat.data = {col: Catalog.from_dict(halo_data)[mapping_halo_cols[col]] for col in all_cols}
+            self.check_halo_ids()
         else:
             raise TypeError(f'Invalid type for halo catalog: {type(halo_data)}. halo_data should be in a format that supports __getitem__ (e.g., dict, structured ndarray, astropy table, pandas DataFrame).')
         
@@ -347,6 +348,22 @@ class Base_catalogue(BaseLogger):
         if 'log10_Mh' not in self.columns: 
             self.hcat['log10_Mh'] = np.log10(self.hcat['Mh'])
     
+    def check_halo_ids(self):
+        """Reject duplicate halo IDs without changing catalogue row order.
+
+        This checks host halos only; particle tables may repeat their host ID.
+        Sorting a copy avoids allocating per-ID counts for large simulations.
+        """
+        halo_ids = np.sort(self.hcat['halo_id'], axis=None)
+        repeated = halo_ids[1:] == halo_ids[:-1]
+        duplicate_count = np.count_nonzero(repeated)
+        if duplicate_count:
+            examples = halo_ids[1:][repeated][:5].tolist()
+            raise ValueError(
+                'halo_id must be unique in the halo catalogue: '
+                f'found {duplicate_count} duplicate entries among {halo_ids.size} halos. '
+                f'Example duplicate halo_id values: {examples}.')
+
     def check_hcat_args(self):
         """
         Check if the catalogue has the required arguments.
