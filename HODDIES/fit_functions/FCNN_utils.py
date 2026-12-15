@@ -770,6 +770,8 @@ class FCNN(nn.Module):
     
             # 3) mise à jour AMP
             self.scaler.scale(loss).backward()
+            self.scaler.unscale_(self.optimizer)
+            torch.nn.utils.clip_grad_norm_(self.parameters(), max_norm=1.0)
             self.scaler.step(self.optimizer)
             self.scaler.update()
     
